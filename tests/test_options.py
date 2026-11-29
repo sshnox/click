@@ -1020,6 +1020,31 @@ def test_show_envvar_auto_prefix_dash_in_command(runner):
     assert "TEST_FOO_BAR_BAZ" in result.output
 
 
+@pytest.mark.parametrize(
+    ("envvar", "show_envvar", "expected"),
+    [
+        (None, True, "(env var: 'TEST_PORT')"),
+        ("EXPLICIT_PORT", True, "(env var: 'EXPLICIT_PORT')"),
+        (None, False, None),
+    ],
+)
+def test_show_envvar_auto_prefix_error_hint(runner, envvar, show_envvar, expected):
+    @click.command()
+    @click.option(
+        "--port", type=int, required=True, envvar=envvar, show_envvar=show_envvar
+    )
+    def cmd(port):
+        pass
+
+    result = runner.invoke(cmd, [], auto_envvar_prefix="TEST")
+    assert result.exit_code == 2
+    assert "Missing option '--port'" in result.output
+    if expected is None:
+        assert "env var:" not in result.output
+    else:
+        assert expected in result.output
+
+
 @pytest.mark.parametrize("envvar", [None, [], ""])
 @pytest.mark.parametrize(
     ("auto_envvar_prefix", "expected"),
